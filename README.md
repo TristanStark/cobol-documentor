@@ -21,7 +21,7 @@ COBOL source or source folder
   -> DATA DIVISION variable parser
   -> PROCEDURE DIVISION paragraph/statement loader
   -> Graphify JSON export
-  -> optional standalone HTML/SVG graph export
+  -> optional standalone HTML graph export
 ```
 
 ## Supported features
@@ -46,7 +46,7 @@ COBOL source or source folder
 - `OCCURS`, including `OCCURS n TO m TIMES DEPENDING ON var`.
 - Statement classification for `CALL`, `PERFORM`, `READ`, `WRITE`, `REWRITE`, `MOVE`, `SET`, `IF`, `EVALUATE`, etc.
 - Graphify-compatible JSON export with nodes/edges.
-- Simple standalone HTML graph export using static SVG only.
+- Standalone HTML export with automatic large-graph fallback, summary tables, search, type filters, and neighborhood exploration.
 
 ## CLI usage
 
@@ -73,6 +73,35 @@ With a standalone HTML graph for one program:
 ```bash
 dotnet run --project src/CobolDocumentor.Cli -- path/to/program.cbl --graphify-out out/graphify.json --html-out out/graph.html
 ```
+
+Large-program HTML explorer:
+
+```bash
+dotnet run --project src/CobolDocumentor.Cli -- path/to/program.cbl \
+  --graphify-out out/graphify.json \
+  --html-out out/graph.html \
+  --html-mode interactive \
+  --html-focus 0000-MAIN \
+  --html-neighborhood-depth 2
+```
+
+Summary-only HTML report:
+
+```bash
+dotnet run --project src/CobolDocumentor.Cli -- path/to/program.cbl \
+  --html-out out/summary.html \
+  --html-mode summary
+```
+
+HTML options:
+
+- `--html-mode auto|summary|interactive|full`: choose the HTML rendering mode. Default: `auto`.
+- `--html-max-nodes <count>`: maximum nodes for automatic full SVG rendering before switching to interactive mode. Default: `800`.
+- `--html-max-visible-nodes <count>`: maximum nodes rendered in one interactive neighborhood. Default: `800`.
+- `--html-focus <node-or-label>`: initial node id or label to focus in interactive mode.
+- `--html-neighborhood-depth <n>`: initial neighborhood depth around the focused node. Default: `1`.
+
+In `auto` mode, small graphs still render as a full SVG. Large graphs open as an interactive explorer instead of trying to draw every node at once.
 
 Exploration-only mode, used to find all missing copybooks in one pass:
 
