@@ -8,12 +8,18 @@ if (args.Length == 0 || HasFlag(args, "--help"))
     Console.WriteLine("Usage: cobol-documentor <program.cbl|source-folder> [--copy-root <folder>] [--graphify-out <graph.json>] [--html-out <graph.html>] [--out-dir <folder>] [--exploration-only]");
     Console.WriteLine();
     Console.WriteLine("Options:");
-    Console.WriteLine("  --copy-root <folder>      Root folder used to recursively index copybooks.");
-    Console.WriteLine("  --graphify-out <file>     Graphify JSON output for single-file mode.");
-    Console.WriteLine("  --html-out <file|folder>  Standalone HTML graph output.");
-    Console.WriteLine("  --out-dir <folder>        Graphify JSON output folder for folder mode. Default: out.");
-    Console.WriteLine("  --exploration-only        Continue on missing COPY and print all missing COPY names at the end.");
-    Console.WriteLine("  --explore-only            Alias for --exploration-only.");
+    Console.WriteLine("  --copy-root <folder>              Root folder used to recursively index copybooks.");
+    Console.WriteLine("  --graphify-out <file>             Graphify JSON output for single-file mode.");
+    Console.WriteLine("  --html-out <file|folder>          Standalone HTML graph output.");
+    Console.WriteLine("  --html-mode <auto|summary|interactive|full>");
+    Console.WriteLine("                                   HTML rendering mode. Default: auto.");
+    Console.WriteLine("  --html-max-nodes <count>          Max nodes for automatic full SVG rendering. Default: 800.");
+    Console.WriteLine("  --html-max-visible-nodes <count>  Max nodes rendered in one interactive neighborhood. Default: 800.");
+    Console.WriteLine("  --html-focus <node-or-label>      Initial node id or label to focus in interactive mode.");
+    Console.WriteLine("  --html-neighborhood-depth <n>     Initial interactive neighborhood depth. Default: 1.");
+    Console.WriteLine("  --out-dir <folder>                Graphify JSON output folder for folder mode. Default: out.");
+    Console.WriteLine("  --exploration-only                Continue on missing COPY and print all missing COPY names at the end.");
+    Console.WriteLine("  --explore-only                    Alias for --exploration-only.");
     return args.Length == 0 ? 1 : 0;
 }
 
@@ -23,6 +29,7 @@ var graphifyOut = ReadOption(args, "--graphify-out");
 var htmlOut = ReadOption(args, "--html-out");
 var outDir = ReadOption(args, "--out-dir") ?? "out";
 var explorationOnly = HasFlag(args, "--exploration-only") || HasFlag(args, "--explore-only");
+var htmlOptions = ReadHtmlOptions(args);
 
 if (Directory.Exists(sourcePath))
 {
@@ -52,7 +59,7 @@ if (Directory.Exists(sourcePath))
                 if (!string.IsNullOrWhiteSpace(htmlOut))
                 {
                     Directory.CreateDirectory(htmlOut);
-                    SimpleHtmlGraphExporter.Write(program, Path.Combine(htmlOut, program.Name + ".html"));
+                    SimpleHtmlGraphExporter.Write(program, Path.Combine(htmlOut, program.Name + ".html"), htmlOptions);
                 }
 
                 Console.WriteLine($"Parsed {program.Name}: {descriptor.SourceFile}");
@@ -101,7 +108,7 @@ if (!explorationOnly)
 
     if (!string.IsNullOrWhiteSpace(htmlOut))
     {
-        SimpleHtmlGraphExporter.Write(singleProgram, htmlOut);
+        SimpleHtmlGraphExporter.Write(singleProgram, htmlOut, htmlOptions);
     }
 
     Console.WriteLine($"Parsed {singleProgram.Name}");
@@ -137,6 +144,52 @@ static string? ReadOption(string[] values, string optionName)
 static bool HasFlag(string[] values, string flagName)
 {
     return values.Any(value => value.Equals(flagName, StringComparison.OrdinalIgnoreCase));
+}
+
+static HtmlGraphExportOptions ReadHtmlOptions(string[] values)
+{
+    return new HtmlGraphExportOptions
+    {
+        Mode = ReadHtmlRenderMode(values),
+        MaxFullRenderNodes = ReadIntOption(values, "--html-max-nodes", 800),
+        MaxInteractiveNodes = ReadIntOption(values, "--html-max-visible-nodes", 800),
+        FocusNode = ReadOption(values, "--html-focus"),
+        NeighborhoodDepth = ReadIntOption(values, "--html-neighborhood-depth", 1)
+    };
+}
+
+static HtmlGraphRenderMode ReadHtmlRenderMode(string[] values)
+{
+    var mode = ReadOption(values, "--html-mode");
+    if (string.IsNullOrWhiteSpace(mode))
+    {
+        return HtmlGraphRenderMode.Auto;
+    }
+
+    return mode.Trim().ToLowerInvariant() switch
+    {
+        "auto" => HtmlGraphRenderMode.Auto,
+        "summary" => HtmlGraphRenderMode.Summary,
+        "interactive" => HtmlGraphRenderMode.Interactive,
+        "full" => HtmlGraphRenderMode.Full,
+        _ => throw new ArgumentException($"Invalid --html-mode value '{mode}'. Expected auto, summary, interactive, or full.")
+    };
+}
+
+static int ReadIntOption(string[] values, string optionName, int defaultValue)
+{
+    var rawValue = ReadOption(values, optionName);
+    if (string.IsNullOrWhiteSpace(rawValue))
+    {
+        return defaultValue;
+    }
+
+    if (!int.TryParse(rawValue, out var parsed) || parsed < 0)
+    {
+        throw new ArgumentException($"Invalid {optionName} value '{rawValue}'. Expected a positive integer.");
+    }
+
+    return parsed;
 }
 
 static void PrintExplorationErrors(IReadOnlyCollection<(string SourceFile, string Message)> errors)
