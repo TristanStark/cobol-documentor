@@ -94,6 +94,7 @@ public static class SimpleHtmlGraphExporter
     {
         var html = new StringBuilder();
         AppendDocumentStart(html, title, "summary");
+        html.AppendLine("<body>");
         AppendHeader(html, title, nodes.Count, graph.Edges.Count, "Summary mode");
         html.AppendLine("<main class=\"page\">");
         AppendStats(html, graph, nodes);
@@ -136,6 +137,7 @@ public static class SimpleHtmlGraphExporter
 
         var html = new StringBuilder();
         AppendDocumentStart(html, title, "full");
+        html.AppendLine("<body>");
         AppendHeader(html, title, nodes.Count, graph.Edges.Count, "Full SVG mode");
         html.AppendLine("<svg class=\"full-graph\" viewBox=\"0 0 1200 800\" role=\"img\" aria-label=\"COBOL dependency graph\">");
 
@@ -179,7 +181,6 @@ public static class SimpleHtmlGraphExporter
 
     private static void AppendHeader(StringBuilder html, string title, int nodeCount, int edgeCount, string mode)
     {
-        html.AppendLine("<body>");
         html.AppendLine($"<header><strong>{Escape(title)}</strong> — {nodeCount} nodes, {edgeCount} edges <span class=\"pill\">{Escape(mode)}</span></header>");
     }
 
@@ -315,7 +316,7 @@ function render(){
 }
 function renderSvg(visibleNodes, visibleEdges){
   svg.textContent = '';
-  const width = 1200, height = 720, cx = 600, cy = 360;
+  const cx = 600, cy = 360;
   const byId = new Map(visibleNodes.map((node, index) => {
     const angle = Math.PI * 2 * index / Math.max(1, visibleNodes.length);
     const radius = visibleNodes.length < 10 ? 160 : visibleNodes.length < 80 ? 260 : 310;
@@ -342,10 +343,10 @@ function renderSvg(visibleNodes, visibleEdges){
 }
 function svgTitle(text){const title = document.createElementNS('http://www.w3.org/2000/svg','title'); title.textContent = String(text || ''); return title;}
 function renderNodeTable(visibleNodes){
-  document.getElementById('node-table').innerHTML = table(['Type','Label','Id'], visibleNodes.slice(0,250).map(n => [pill(n.type), n.label || '', n.id || '']));
+  document.getElementById('node-table').innerHTML = table(['Type','Label','Id'], visibleNodes.slice(0,250).map(n => [pill(n.type), escapeHtml(n.label || ''), escapeHtml(n.id || '')]));
 }
 function renderEdgeTable(visibleEdges){
-  document.getElementById('edge-table').innerHTML = table(['Relation','Source','Target'], visibleEdges.slice(0,250).map(e => [pill(e.relation), e.source || '', e.target || '']));
+  document.getElementById('edge-table').innerHTML = table(['Relation','Source','Target'], visibleEdges.slice(0,250).map(e => [pill(e.relation), escapeHtml(e.source || ''), escapeHtml(e.target || '')]));
 }
 function pill(value){return `<span class="pill">${escapeHtml(value || 'unknown')}</span>`;}
 function table(headers, rows){return `<div class="table-wrap"><table><thead><tr>${headers.map(h=>`<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
